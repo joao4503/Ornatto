@@ -19,6 +19,14 @@ V = {
  'int_galpao':  dict(cam=[7.2, 43.0, 1.75], tgt=[2.6, 55.5, 2.8], fov=70, interior=True, lights=[[7.5, 47, 7.5, 40], [7.5, 55, 7.5, 40], [7.5, 61, 7.5, 30]]),
  'int_estar':   dict(cam=[7.9, 11.35, 5.4], tgt=[3.2, 5.4, 4.9], fov=72, interior=True, lights=[[5.5, 8.0, 6.4, 16]]),
  'int_suite2':  dict(cam=[7.3, 19.6, 5.4], tgt=[12.2, 15.6, 4.3], fov=72, interior=True, lights=[[9.8, 16.5, 6.4, 16]]),
+ 'int_amostras': dict(cam=[2.35, 16.35, 1.6], tgt=[0.3, 14.0, 1.1], fov=80, interior=True, lights=[[1.3, 15.1, 2.6, 10]]),
+ 'int_lab':     dict(cam=[3.15, 26.75, 1.6], tgt=[0.4, 23.5, 1.0], fov=78, interior=True, lights=[[1.7, 25.0, 2.9, 12]]),
+ 'int_refeit':  dict(cam=[6.55, 26.75, 1.6], tgt=[3.8, 23.6, 1.0], fov=78, interior=True, lights=[[5.1, 25.0, 2.9, 12]]),
+ 'int_descanso': dict(cam=[8.6, 32.2, 1.7], tgt=[13.5, 36.2, 1.2], fov=76, interior=True, lights=[[11.6, 34.4, 3.1, 16]]),
+ 'int_expedicao': dict(cam=[8.6, 26.3, 1.7], tgt=[14.2, 23.6, 1.0], fov=76, interior=True, lights=[[11.6, 24.8, 3.1, 14]]),
+ 'int_vestiario': dict(cam=[8.6, 38.3, 1.7], tgt=[14.6, 38.2, 1.0], fov=76, interior=True, lights=[[11.6, 38.2, 2.6, 12]]),
+ 'int_suite1':  dict(cam=[8.6, 11.2, 5.4], tgt=[11.6, 6.0, 4.3], fov=76, interior=True, lights=[[10.5, 8.0, 6.4, 14]]),
+ 'int_terraco': dict(cam=[6.4, 13.4, 5.45], tgt=[1.0, 19.6, 4.6], fov=74)
 }
 import subprocess, time
 async def main(names):
