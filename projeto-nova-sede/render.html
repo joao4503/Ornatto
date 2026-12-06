@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#eef0ee}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+const D = await (await fetch('./model3d.json')).json();
+const W=2000,H=1250;
+const r=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05; document.body.appendChild(r.domElement);
+const M = {
+ parede:[0xf1eee8], concreto:[0xbdb8ae,.9], concreto_claro:[0xd8d3c9,.9], verde:[0x2c3b29,.6,.25], verde_esc:[0x1f2a1d,.5,.3], galpao_ext:[0x3a4a37,.55,.3],
+ vidro:[0x9fbac4,.05,.1,.35], caixilho:[0x3b3328,.5,.4], madeira:[0x9a6b43,.7], madeira_escura:[0x6b4a2f,.7], madeira_clara:[0xc9a57c,.7], laje:[0xcfcac0,.9],
+ laje_vazio:[0xcfcac0,.9,0,0], telha:[0x8d938c,.5,.4], telha_g:[0x6f776f,.5,.4], aco:[0x4a4f4c,.4,.6], aco_azul:[0x2f4a78,.5,.4], grade:[0x8fa38a,.5,.4], amarelo:[0xe3b500,.5,.2],
+ piso:[0xe8e3da,.6], piso_madeira:[0xb48a60,.7], piso_epoxi:[0xd9dcd6,.35], piso_ind:[0xbfbcb5,.6], deck:[0x9b7350,.8], forro:[0xf7f5f0,.9],
+ bancada:[0x3a3a38,.3,.1], estofado:[0x6f7d68,.9], estofado2:[0x8d7a5d,.9], marcenaria:[0xd8c7ad,.7], estante:[0xcdb89a,.8], equip:[0x5f6b5b,.45,.4], inox:[0xb9bdbf,.3,.75],
+ louca:[0xffffff,.2], torrador:[0x3d2b22,.45,.5], saca:[0xd9c49b,1], saca2:[0xcbb68e,1], saca3:[0xe3d3b0,1], painel_el:[0x9fa9b6,.5,.3], cama:[0xefe8dc,.9],
+ verde_planta:[0x5f7f4d,1], maquina:[0x253422,.5,.3], elevador:[0xB98543,.5,.3], bigbag:[0xf3ecdc,1], filtro:[0x8b918c,.5,.4], glp:[0xe9e2d9,.8],
+ grama:[0x93ad7c,1], piso_ext:[0xd9d3c7,.9], piso_ext2:[0xc9c5bd,.9], muro:[0xd9d4ca,.95], gradil:[0x3c403d,.5,.5,.55], faixa:[0xB98543,.8], moega:[0xcfd6c6,.45,.35],
+ rua:[0x6b6e69,.95], calcada:[0xdcd7cc,.95], lote:[0xe6e4dc,1], ceu:[0xffffff,1]
+};
+const mats={}; for (const [k,v] of Object.entries(M)){ const o={color:v[0], roughness:v[1]??.8, metalness:v[2]??.05}; if(v[3]!==undefined){o.transparent=true;o.opacity=v[3]; if(v[3]===0)o.visible=false;} mats[k]=new THREE.MeshStandardMaterial(o); }
+mats.vidro.depthWrite=false; mats.gradil.depthWrite=false;
+const P=(x,y,z)=>new THREE.Vector3(x,z,-y);
+const groups={};
+const G=(l)=> groups[l] || (groups[l]=new THREE.Group());
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xe9edf0);
+function addBox(b){ const [x0,x1,y0,y1,z0,z1,m,l]=b; const g=new THREE.BoxGeometry(x1-x0,z1-z0,y1-y0); const mesh=new THREE.Mesh(g,mats[m]||mats.parede);
+  mesh.position.set((x0+x1)/2,(z0+z1)/2,-(y0+y1)/2); mesh.castShadow=m!=='vidro'; mesh.receiveShadow=true; mesh.userData={b}; G(l).add(mesh); }
+for (const b of D.B) addBox(b);
+for (const c of D.CYL){ const [cx,cy,rad,z0,z1,m,l]=c; const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,z1-z0,28),mats[m]); mesh.position.set(cx,(z0+z1)/2,-cy); mesh.castShadow=mesh.receiveShadow=true; G(l).add(mesh); }
+// moegas
+for (const s of D.SPEC){ if(s.t!=='moega') continue; const m=mats.moega;
+  const pr=new THREE.Mesh(new THREE.BoxGeometry(s.L, s.Hp+0.1, s.L), m); pr.position.set(s.x, s.tip+s.Hc+(s.Hp+0.1)/2, -s.y); G('line').add(pr);
+  const fr=new THREE.Mesh(new THREE.CylinderGeometry(s.L/Math.SQRT2, s.d/Math.SQRT2, s.Hc, 4, 1), m); fr.rotation.y=Math.PI/4; fr.position.set(s.x, s.tip+s.Hc/2, -s.y); G('line').add(fr);
+  const nk=new THREE.Mesh(new THREE.BoxGeometry(s.d,0.21,s.d), mats.elevador); nk.position.set(s.x, s.tip-0.105, -s.y); G('line').add(nk);
+  for (const e of [pr,fr]) { e.castShadow=e.receiveShadow=true; }
+  if (s.legs) for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const lg=new THREE.Mesh(new THREE.BoxGeometry(0.08, s.tip+s.Hc, 0.08), mats.aco_azul); lg.position.set(s.x+a*(s.L/2-0.04),(s.tip+s.Hc)/2,-(s.y+b*(s.L/2-0.04))); G('line').add(lg); }
+}
+for (const bi of D.BIC){ const a=P(...bi[0]), b=P(...bi[1]); G('line').add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a,b),4,0.07,8,false), mats.madeira_escura)); }
+// imagens (logos)
+async function imgTex(src, w, h, bg){ const im=new Image(); im.src='./img/'+src+'.svg'; await im.decode(); const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+  if(bg){x.fillStyle=bg; x.fillRect(0,0,w,h);} const s=Math.min(w/im.width,h/im.height)*0.92; const iw=im.width*s, ih=im.height*s; x.drawImage(im,(w-iw)/2,(h-ih)/2,iw,ih);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
+for (const s of D.SPEC){ if(s.t!=='img') continue;
+  let w,h; if(s.face==='+x'){ w=s.y1-s.y0; } else { w=s.x1-s.x0; } h=s.z1-s.z0;
+  const tex=await imgTex(s.src, Math.round(w*300), Math.round(h*300), s.src==='wordmark_dark'?'#9a6b43':null);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshStandardMaterial({map:tex, transparent:true, roughness:.6, metalness:.2}));
+  if (s.face==='-y'){ mesh.position.set((s.x0+s.x1)/2,(s.z0+s.z1)/2,-(s.y-0.01)); }
+  else if (s.face==='+y'){ mesh.position.set((s.x0+s.x1)/2,(s.z0+s.z1)/2,-(s.y+0.01)); mesh.rotation.y=Math.PI; }
+  else { mesh.position.set(s.x1+0.01,(s.z0+s.z1)/2,-(s.y0+s.y1)/2); mesh.rotation.y=Math.PI/2; }
+  // canvas desenhado normal; -y precisa espelhar o lado de leitura
+  if (s.face==='-y'){ tex.wrapS=THREE.RepeatWrapping; tex.repeat.x=1; }
+  G(s.face==='+x'?'furnT':'ext').add(mesh);
+}
+// entorno: ruas, calçadas, lotes vizinhos
+const flat=(x0,x1,y0,y1,z,m)=>{ const mesh=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,0.05,y1-y0),mats[m]); mesh.position.set((x0+x1)/2,z,-(y0+y1)/2); mesh.receiveShadow=true; G('ctx').add(mesh); };
+flat(-60,75,-11,-2.5,-0.06,'rua'); flat(-60,75,74.5,83,-0.06,'rua'); flat(-60,75,-2.5,0,-0.03,'calcada'); flat(-60,75,72,74.5,-0.03,'calcada');
+flat(-60,0,0,72,-0.04,'lote'); flat(15,75,0,72,-0.04,'lote'); flat(-60,75,-80,-11,-0.07,'lote'); flat(-60,75,83,160,-0.07,'lote');
+// vizinhos (volumes neutros, baixos)
+const nb=(x0,x1,y0,y1,h)=>{ const mesh=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,h,y1-y0), new THREE.MeshStandardMaterial({color:0xf1f0ec, roughness:1, transparent:true, opacity:.55})); mesh.position.set((x0+x1)/2,h/2,-(y0+y1)/2); G('ctx').add(mesh); };
+nb(-14,-1.5,4,18,4.5); nb(16.5,29,3,16,3.2); nb(-14,-1.5,50,66,6); nb(16.5,29,44,66,5.5); nb(-14,-1.5,24,40,3.5); nb(16.5,29,22,38,3.0);
+for (const g of Object.values(groups)) scene.add(g);
+const hemi=new THREE.HemisphereLight(0xffffff, 0xb9b3a6, 1.25); scene.add(hemi);
+const amb=new THREE.AmbientLight(0xffffff, 0.0); scene.add(amb);
+const sun=new THREE.DirectionalLight(0xfff6e8, 2.1); sun.position.set(40,45,25); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.bias=-0.0004;
+Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:1,far:200}); sun.target.position.set(7.5,0,-36); scene.add(sun, sun.target);
+const plights=[];
+window.shot=(o)=>{
+  // o: {cam:[x,y,z], tgt:[x,y,z], fov, hide:[], cut:{layer:z}, interior:bool}
+  for (const [k,g] of Object.entries(groups)) g.visible = !(o.hide||[]).includes(k);
+  // corte de paredes
+  for (const [lay, zc] of Object.entries(o.cut||{})) { const g=groups[lay]; if(!g) continue; for (const m of g.children){ const b=m.userData.b; if(!b) continue; const z0=b[4], z1=b[5];
+      if (z0>=zc){ m.visible=false; continue; } m.visible=true; const z2=Math.min(z1,zc); m.scale.y=(z2-z0)/(z1-z0); m.position.y=(z0+z2)/2; } }
+  for (const [lay] of Object.entries(groups)) if (!(o.cut||{})[lay]) for (const m of groups[lay].children){ const b=m.userData.b; if(!b) continue; m.scale.y=1; m.position.y=(b[4]+b[5])/2; m.visible=true; }
+  if (o.sun){ sun.position.set(...o.sun); sun.target.position.set(7.5,0,-50); } else { sun.position.set(40,45,25); sun.target.position.set(7.5,0,-36); }
+  sun.castShadow = !o.interior; sun.intensity = o.interior? 0.6 : 2.1; hemi.intensity = o.interior? 1.5 : 1.25; amb.intensity = o.interior? 0.55 : 0.0;
+  for (const l of plights) scene.remove(l); plights.length=0;
+  if (o.lights) for (const p of o.lights){ const l=new THREE.PointLight(0xfff1dc, p[3]||14, 14, 1.6); l.position.copy(P(p[0],p[1],p[2])); scene.add(l); plights.push(l); }
+  const cam=new THREE.PerspectiveCamera(o.fov||40, W/H, 0.05, 600); cam.position.copy(P(...o.cam)); cam.lookAt(P(...o.tgt));
+  r.render(scene, cam); return r.domElement.toDataURL('image/jpeg', 0.9);
+};
+window.ready=true;
+</script></body></html>
